@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kinnow & Lemon Catcher</title>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #87CEEB; /* Sky blue background */
+    font-family: 'Arial', sans-serif;
+    overflow: hidden; /* Prevent scrolling */
+    touch-action: none; /* Better touch handling for mobile */
+  }
+  #game-board {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+  }
+  #score-board {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    font-size: 24px;
+    font-weight: bold;
+    color: #333;
+    background: rgba(255, 255, 255, 0.8);
+    padding: 10px 20px;
+    border-radius: 10px;
+    z-index: 10;
+  }
+  #basket {
+    width: 80px;
+    height: 80px;
+    font-size: 60px;
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    line-height: 80px;
+  }
+  .fruit {
+    font-size: 40px;
+    position: absolute;
+    top: -50px;
+  }
+  #game-over {
+    display: none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 40px;
+    font-weight: bold;
+    color: red;
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    z-index: 20;
+  }
+  #restart-btn {
+    margin-top: 20px;
+    padding: 10px 20px;
+    font-size: 20px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-board">
+  <div id="score-board">Score: <span id="score">0</span></div>
+  <div id="basket">🧺</div>
+  <div id="game-over">
+    Game Over! <br>
+    <button id="restart-btn" onclick="restartGame()">Play Again</button>
+  </div>
+</div>
+
+<script>
+  const gameBoard = document.getElementById('game-board');
+  const basket = document.getElementById('basket');
+  const scoreElement = document.getElementById('score');
+  const gameOverScreen = document.getElementById('game-over');
+  
+  let score = 0;
+  let gameInterval;
+  let fruitDropInterval;
+  let isGameOver = false;
+  
+  // Basket Movement (Touch for mobile)
+  gameBoard.addEventListener('touchmove', (e) => {
+    if (isGameOver) return;
+    let touchX = e.touches[0].clientX;
+    // Keep basket within screen bounds
+    if (touchX > 40 && touchX < window.innerWidth - 40) {
+      basket.style.left = touchX + 'px';
+    }
+  });
+
+  // Basket Movement (Mouse for PC testing)
+  gameBoard.addEventListener('mousemove', (e) => {
+    if (isGameOver) return;
+    let mouseX = e.clientX;
+    if (mouseX > 40 && mouseX < window.innerWidth - 40) {
+      basket.style.left = mouseX + 'px';
+    }
+  });
+
+  function createFruit() {
+    if (isGameOver) return;
+    
+    const fruit = document.createElement('div');
+    fruit.classList.add('fruit');
+    
+    // Randomly choose Kinnow or Lemon
+    const fruits = ['🍊', '🍋'];
+    fruit.innerHTML = fruits[Math.floor(Math.random() * fruits.length)];
+    
+    // Random horizontal position
+    fruit.style.left = Math.random() * (window.innerWidth - 50) + 'px';
+    fruit.style.top = '-50px';
+    
+    gameBoard.appendChild(fruit);
+    
+    let fallSpeed = 3 + Math.random() * 3; // Random speed
+    
+    let fallInterval = setInterval(() => {
+      if (isGameOver) {
+        clearInterval(fallInterval);
+        return;
+      }
+      
+      let fruitTop = parseInt(fruit.style.top);
+      let fruitLeft = parseInt(fruit.style.left);
+      let basketLeft = parseInt(basket.style.left) || window.innerWidth / 2;
+      
+      // Move fruit down
+      fruit.style.top = fruitTop + fallSpeed + 'px';
+      
+      // Collision Detection (Catching the fruit)
+      if (fruitTop > window.innerHeight - 100 && fruitTop < window.innerHeight - 20) {
+        if (Math.abs(fruitLeft - basketLeft) < 60) { // If close to basket
+          score += 10;
+          scoreElement.innerText = score;
+          fruit.remove();
+          clearInterval(fallInterval);
+        }
+      }
+      
+      // Missed the fruit
+      if (fruitTop > window.innerHeight) {
+        fruit.remove();
+        clearInterval(fallInterval);
+        endGame();
+      }
+    }, 20);
+  }
+
+  function startGame() {
+    score = 0;
+    isGameOver = false;
+    scoreElement.innerText = score;
+    gameOverScreen.style.display = 'none';
+    basket.style.left = '50%';
+    
+    // Create new fruit every 1 second
+    fruitDropInterval = setInterval(createFruit, 1000);
+  }
+
+  function endGame() {
+    isGameOver = true;
+    clearInterval(fruitDropInterval);
+    gameOverScreen.style.display = 'block';
+    
+    // Remove all remaining fruits from screen
+    const allFruits = document.querySelectorAll('.fruit');
+    allFruits.forEach(f => f.remove());
+  }
+
+  function restartGame() {
+    startGame();
+  }
+
+  // Initialize game
+  startGame();
+</script>
+
+</body>
+</html>
